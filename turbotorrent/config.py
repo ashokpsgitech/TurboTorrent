@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
@@ -39,7 +41,7 @@ PUBLIC_TRACKERS: list[str] = [
 class AppSettings:
     """Persistent user and engine settings."""
 
-    download_dir: str = str(Path.home() / "Downloads" / "TurboTorrent")
+    download_dir: str = str(Path.home() / "Downloads")
     profile: SpeedProfile = "turbo"
     download_limit_kbps: int = 0  # 0 = unlimited
     upload_limit_kbps: int = 0  # 0 = unlimited
@@ -66,6 +68,14 @@ class AppSettings:
         merged["upload_limit_kbps"] = max(0, int(merged["upload_limit_kbps"] or 0))
         merged["listen_port"] = max(1024, min(65535, int(merged["listen_port"] or 6881)))
         return cls(**merged)
+
+
+def get_default_data_dir() -> Path:
+    """Return persistent data directory (safe for both source and PyInstaller .exe)."""
+    if getattr(sys, "frozen", False):
+        base = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
+        return base / "TurboTorrent" / "data"
+    return Path(__file__).resolve().parent.parent / "data"
 
 
 def load_settings(settings_path: Path) -> AppSettings:

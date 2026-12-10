@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import shutil
+import os
 import threading
 import time
 from collections import deque
@@ -17,6 +17,7 @@ from .config import (
     DEFAULT_BOOTSTRAP_NODES,
     PUBLIC_TRACKERS,
     AppSettings,
+    get_default_data_dir,
     load_settings,
     save_settings,
 )
@@ -180,7 +181,7 @@ class TorrentEngine:
     """Thread-safe BitTorrent session manager with persistence and live telemetry."""
 
     def __init__(self, data_dir: Path | None = None, start_loop: bool = True) -> None:
-        self.data_dir = Path(data_dir) if data_dir else (Path(__file__).resolve().parent.parent / "data")
+        self.data_dir = Path(data_dir) if data_dir else get_default_data_dir()
         self.torrents_dir = self.data_dir / "torrents"
         self.resume_dir = self.data_dir / "resume"
         self.settings_path = self.data_dir / "settings.json"
@@ -619,6 +620,26 @@ class TorrentEngine:
             if h is None:
                 raise KeyError(f"Torrent not found: {info_hash}")
             ih = _info_hash_str(h)
+
+            files_to_delete: list[Path] = []
+            torrent_subdir: Path | None = None
+            save_path_str = ""
+            if delete_files:
+                try:
+                    st = h.status()
+                    save_path_str = st.save_path or self._meta_store.get(ih, {}).get("save_path", "")
+                    ti = h.torrent_file()
+                    if ti is not None and save_path_str:
+                        base = Path(save_path_str)
+                        fs = ti.layout() if hasattr(ti, "layout") else ti.files()
+                        for idx in range(fs.num_files()):
+                            files_to_delete.append(base / fs.file_path(idx))
+                        if fs.num_files() > 1 and ti.name():
+                            torrent_subdir = base / ti.name()
+                        files_to_delete.append(base / f".{ih}.parts")
+                except Exception:
+                    pass
+
             flags = lt.options_t.delete_files if delete_files else 0
             self.session.remove_torrent(h, flags)
             self._meta_store.pop(ih, None)
@@ -629,9 +650,30 @@ class TorrentEngine:
                         p.unlink()
                     except Exception:
                         pass
-            if delete_files:
-                # Remove leftover empty directory if custom torrent folder remained
-                pass
+            if delete_files and (files_to_delete or torrent_subdir is not None):
+                base_dir = Path(save_path_str) if save_path_str else None
+                time.sleep(0.15)
+                for fp in files_to_delete:
+                    try:
+                        if fp.exists() and fp.is_file():
+                            fp.unlink()
+                    except Exception:
+                        pass
+                if torrent_subdir is not None and torrent_subdir.exists() and torrent_subdir.is_dir():
+                    for root, dirs, files in os.walk(torrent_subdir, topdown=False):
+                        for d in dirs:
+                            dp = Path(root) / d
+                            try:
+                                if not any(dp.iterdir()):
+                                    dp.rmdir()
+                            except Exception:
+                                pass
+                    try:
+                        if base_dir is None or torrent_subdir.resolve() != base_dir.resolve():
+                            if not any(torrent_subdir.iterdir()):
+                                torrent_subdir.rmdir()
+                    except Exception:
+                        pass
 
     # ------------------------------------------------------------------
     # Settings

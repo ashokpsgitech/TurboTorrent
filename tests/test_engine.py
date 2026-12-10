@@ -158,8 +158,9 @@ def test_local_swarm_transfer_and_integrity(tmp_path: Path) -> None:
         assert boost["skipped"] is False
         assert boost["added"] > 0
 
-        engine.remove_torrent(ih, delete_files=False)
+        engine.remove_torrent(ih, delete_files=True)
         assert engine.get_snapshot()["torrents"] == []
+        assert not (dl_root / "sample_release").exists()
     finally:
         engine.shutdown()
         del seeder_handle

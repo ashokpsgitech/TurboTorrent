@@ -19,3 +19,8 @@ android/local.properties
 # OS / editor artifacts
 .DS_Store
 Thumbs.db
+
+# PyInstaller intermediate build artifacts
+build/
+dist/
+*.spec

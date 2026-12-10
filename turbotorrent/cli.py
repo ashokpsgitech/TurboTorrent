@@ -11,9 +11,12 @@ import time
 import webbrowser
 from pathlib import Path
 
+import httpx
 import uvicorn
 
 from .api import create_app
+from .config import get_default_data_dir
+from .desktop import run_desktop
 from .engine import TorrentEngine
 
 
@@ -26,7 +29,23 @@ def _fmt_rate(bps: int) -> str:
 
 
 def _pid_file_path() -> Path:
-    return Path(__file__).resolve().parent.parent / "data" / "turbotorrent.pid"
+    return get_default_data_dir() / "turbotorrent.pid"
+
+
+def cmd_stop() -> int:
+    pid_file = _pid_file_path()
+    if not pid_file.exists():
+        print("No running TurboTorrent service PID file found.")
+        return 0
+    try:
+        info = json.loads(pid_file.read_text(encoding="utf-8"))
+        port = int(info.get("port", 8765))
+        httpx.post(f"http://127.0.0.1:{port}/api/system/shutdown", timeout=3.0)
+        print(f"Sent graceful shutdown request to port {port}.")
+        return 0
+    except Exception as exc:
+        print(f"Failed to stop running service: {exc}")
+        return 1
 
 
 def cmd_serve(host: str, port: int, no_browser: bool) -> int:
@@ -103,7 +122,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="turbotorrent", description="TurboTorrent High-Speed BitTorrent Client")
     sub = parser.add_subparsers(dest="command")
 
-    serve_p = sub.add_parser("serve", help="Start the Web UI and API server (default)")
+    gui_p = sub.add_parser("gui", help="Launch TurboTorrent as a standalone desktop window (default)")
+    gui_p.add_argument("--host", default="127.0.0.1")
+    gui_p.add_argument("--port", type=int, default=8765)
+
+    serve_p = sub.add_parser("serve", help="Start the Web UI and API server for browser access")
     serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8765)
     serve_p.add_argument("--no-browser", action="store_true")
@@ -113,13 +136,22 @@ def main(argv: list[str] | None = None) -> int:
     dl_p.add_argument("-o", "--output", default=None, help="Output directory")
     dl_p.add_argument("--sequential", action="store_true", help="Download pieces sequentially")
 
+    sub.add_parser("stop", help="Stop a running TurboTorrent service gracefully")
+
     args = parser.parse_args(argv)
     if args.command == "download":
         return cmd_download(args.source, args.output, args.sequential)
-    return cmd_serve(
+    if args.command == "stop":
+        return cmd_stop()
+    if args.command == "serve":
+        return cmd_serve(
+            getattr(args, "host", "127.0.0.1"),
+            getattr(args, "port", 8765),
+            getattr(args, "no_browser", False),
+        )
+    return run_desktop(
         getattr(args, "host", "127.0.0.1"),
         getattr(args, "port", 8765),
-        getattr(args, "no_browser", False),
     )
 
 
