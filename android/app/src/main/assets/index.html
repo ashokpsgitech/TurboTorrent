@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TurboTorrent Android</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #121a2b;
+      --panel-2: #172236;
+      --border: #25344f;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #22d3ee;
+      --accent-2: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #13213c 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #06101f; font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .subtitle { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-group {
+      display: inline-flex; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px;
+    }
+    .pill-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .pill-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06101f; }
+    .btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06101f; border: none; }
+    .btn-danger { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px;
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat-value { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .down-color { color: var(--accent); }
+    .up-color { color: var(--purple); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+    }
+    .chart-wrap { height: 68px; width: 100%; }
+    .add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="number"], select {
+      background: #0c1322; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: 8px; font-size: 13px; width: 100%;
+    }
+    .toolbar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .torrent-list { display: flex; flex-direction: column; gap: 10px; }
+    .torrent-item {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+    }
+    .torrent-item.selected { border-color: var(--accent); }
+    .torrent-title { font-weight: 600; font-size: 14px; word-break: break-word; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 600; background: var(--panel-2);
+      color: var(--muted); border: 1px solid var(--border); margin-left: 5px; text-transform: uppercase;
+    }
+    .badge.downloading { color: var(--accent); border-color: rgba(34,211,238,0.4); }
+    .badge.seeding { color: var(--green); border-color: rgba(16,185,129,0.4); }
+    .badge.paused { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+    .badge.error { color: var(--red); border-color: rgba(239,68,68,0.5); }
+    .progress-track { width: 100%; height: 7px; background: #0b111e; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); }
+    .torrent-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .torrent-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .inspector { margin-top: 12px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(37,52,79,0.6); }
+    th { color: var(--muted); }
+    .piece-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7px, 1fr)); gap: 2px; }
+    .piece-cell { height: 12px; border-radius: 2px; background: #172236; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5,9,17,0.8);
+      display: none; place-items: center; z-index: 50; padding: 12px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); max-width: 500px; width: 100%; padding: 16px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .form-full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); margin-top: 6px; }
+    .checkbox-row input { width: auto; }
+    .toast {
+      position: fixed; bottom: 16px; left: 16px; right: 16px; text-align: center;
+      background: var(--panel-2); border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 14px; border-radius: 10px; font-size: 12px; display: none; z-index: 100;
+    }
+    .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">⚡</div>
+        <div>
+          <h1>TurboTorrent</h1>
+          <div class="subtitle">Native C++ libtorrent4j · Android Foreground Engine</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="pill-group" id="profilePills">
+          <button class="pill-btn" data-profile="turbo" onclick="setProfile('turbo')">⚡ Turbo</button>
+          <button class="pill-btn" data-profile="balanced" onclick="setProfile('balanced')">Balanced</button>
+          <button class="pill-btn" data-profile="eco" onclick="setProfile('eco')">Eco</button>
+        </div>
+        <button class="btn" onclick="openSettings()">⚙ Settings</button>
+        <button class="btn btn-danger" onclick="stopService()">⏻ Stop Service</button>
+      </div>
+    </header>
+
+    <div id="crashBanner" class="card" style="display:none;border-color:var(--red);background:rgba(239,68,68,0.12);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="color:#fca5a5;">Last Error Report</strong>
+        <button class="btn btn-sm" onclick="dismissCrash()">Dismiss</button>
+      </div>
+      <pre id="crashText" style="margin:0;white-space:pre-wrap;font-size:11px;color:#fecaca;max-height:140px;overflow:auto;"></pre>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Download Speed</div>
+        <div class="stat-value down-color" id="statDown">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Upload Speed</div>
+        <div class="stat-value up-color" id="statUp">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Torrents</div>
+        <div class="stat-value" id="statActive">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">DHT Nodes</div>
+        <div class="stat-value" id="statDht">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label" style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>Live Throughput (Last 60s)</span>
+        <span id="svcBadge" style="color:var(--green);">● Service Active</span>
+      </div>
+      <svg id="speedChart" class="chart-wrap" viewBox="0 0 600 68" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card">
+      <div class="add-row">
+        <input type="text" id="magnetInput" placeholder="Paste magnet:? link or .torrent URL..." />
+        <label class="checkbox-row" style="margin:0;">
+          <input type="checkbox" id="addSequential" /> Sequential
+        </label>
+        <button class="btn btn-primary" onclick="addMagnet()">+ Add Magnet</button>
+        <button class="btn" onclick="pickTorrent()">📄 Pick .torrent File</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="pill-group" id="filterPills">
+        <button class="pill-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+        <button class="pill-btn" data-filter="downloading" onclick="setFilter('downloading')">Downloading</button>
+        <button class="pill-btn" data-filter="seeding" onclick="setFilter('seeding')">Seeding</button>
+        <button class="pill-btn" data-filter="paused" onclick="setFilter('paused')">Paused</button>
+      </div>
+    </div>
+
+    <div class="torrent-list" id="torrentList"></div>
+
+    <div class="inspector" id="inspector" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="inspectorTitle">Details</strong>
+        <button class="btn btn-sm" onclick="closeInspector()">✕ Close</button>
+      </div>
+      <div class="tabs">
+        <button class="pill-btn active" data-tab="files" onclick="setInspectorTab('files')">Files</button>
+        <button class="pill-btn" data-tab="peers" onclick="setInspectorTab('peers')">Peers</button>
+        <button class="pill-btn" data-tab="trackers" onclick="setInspectorTab('trackers')">Trackers</button>
+        <button class="pill-btn" data-tab="pieces" onclick="setInspectorTab('pieces')">Pieces</button>
+      </div>
+      <div id="inspectorBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;font-size:16px;">Engine Settings</h2>
+        <button class="btn btn-sm" onclick="closeSettings()">✕</button>
+      </div>
+      <div id="storageBanner" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--amber);border-radius:8px;font-size:11px;">
+        File access permission is needed to save directly into your public <code>Downloads</code> folder (instead of <code>Android/data</code>):
+        <div style="margin-top:6px;"><button class="btn btn-sm" onclick="AndroidBridge.requestPublicStoragePermission()">Grant Downloads Access</button></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-full">
+          <label>Download Folder</label>
+          <input type="text" id="cfgDownloadDir" />
+        </div>
+        <div>
+          <label>Speed Profile</label>
+          <select id="cfgProfile">
+            <option value="turbo">Turbo (Max Speed)</option>
+            <option value="balanced">Balanced</option>
+            <option value="eco">Eco</option>
+          </select>
+        </div>
+        <div>
+          <label>Encryption</label>
+          <select id="cfgEncryption">
+            <option value="enabled">Enabled</option>
+            <option value="forced">Forced</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </div>
+        <div>
+          <label>Download Limit (KB/s, 0=Max)</label>
+          <input type="number" id="cfgDlLimit" min="0" />
+        </div>
+        <div>
+          <label>Upload Limit (KB/s, 0=Max)</label>
+          <input type="number" id="cfgUlLimit" min="0" />
+        </div>
+        <div>
+          <label>Listen Port</label>
+          <input type="number" id="cfgPort" min="1024" max="65535" />
+        </div>
+        <div class="form-full">
+          <label class="checkbox-row"><input type="checkbox" id="cfgDht" /> Enable DHT</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgLsd" /> Enable Local Service Discovery</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgUpnp" /> Enable UPnP / NAT-PMP</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgBoost" /> Auto-boost Public Trackers</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgSeed" /> Seed After Complete</label>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="btn" onclick="closeSettings()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSettingsForm()">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let snapshot = { global: { speed_history: [] }, torrents: [], settings: {} };
+    let currentFilter = 'all';
+    let selectedHash = null;
+    let inspectorTab = 'files';
+    let inspectorData = null;
+
+    function fmtBytes(b) {
+      if (!b || b <= 0) return '0 B';
+      const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+      return (b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
+    }
+    function fmtSpeed(b) { return fmtBytes(b) + '/s'; }
+    function fmtEta(s) {
+      if (s === null || s === undefined) return '∞';
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ' + (s % 60) + 's';
+      return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+    }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    window.onNativeToast = function(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.style.display = 'none', 3000);
+    };
+    window.onNativeSnapshot = function(snap) {
+      snapshot = snap;
+      renderAll();
+    };
+
+    function renderAll() {
+      const g = snapshot.global || {};
+      document.getElementById('statDown').textContent = fmtSpeed(g.download_rate || 0);
+      document.getElementById('statUp').textContent = fmtSpeed(g.upload_rate || 0);
+      document.getElementById('statActive').textContent = `${g.active_torrents || 0} / ${g.total_torrents || 0}`;
+      document.getElementById('statDht').textContent = g.dht_nodes ?? 0;
+
+      document.querySelectorAll('#profilePills .pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.profile === g.profile);
+      });
+      renderChart(g.speed_history || []);
+      renderTorrents();
+      if (selectedHash) refreshInspector();
+    }
+
+    function renderChart(history) {
+      const svg = document.getElementById('speedChart');
+      if (!history.length) { svg.innerHTML = ''; return; }
+      const w = 600, h = 68, pad = 4;
+      const maxVal = Math.max(1024, ...history.map(p => Math.max(p.down, p.up)));
+      const pts = (key) => history.map((p, i) => {
+        const x = history.length === 1 ? w : (i / (history.length - 1)) * w;
+        const y = h - pad - ((p[key] / maxVal) * (h - pad * 2));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `
+        <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="${pts('down')}" />
+        <polyline fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="4 3" points="${pts('up')}" />
+      `;
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('#filterPills .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderTorrents();
+    }
+
+    function renderTorrents() {
+      const list = document.getElementById('torrentList');
+      const items = (snapshot.torrents || []).filter(t => {
+        if (currentFilter === 'downloading' && !['downloading','fetching_metadata','checking','queued','allocating'].includes(t.state)) return false;
+        if (currentFilter === 'seeding' && !['seeding','finished'].includes(t.state)) return false;
+        if (currentFilter === 'paused' && !t.paused) return false;
+        return true;
+      });
+      if (!items.length) {
+        list.innerHTML = `<div class="card empty">No torrents yet. Paste a magnet link or pick a <code>.torrent</code> file above.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(t => {
+        const cls = t.error ? 'error' : (t.paused ? 'paused' : (t.state === 'seeding' || t.state === 'finished' ? 'seeding' : 'downloading'));
+        return `
+          <div class="torrent-item ${selectedHash === t.info_hash ? 'selected' : ''}">
+            <div class="torrent-title">
+              ${esc(t.name)}
+              <span class="badge ${cls}">${esc(t.error ? 'error' : t.state)}</span>
+              ${t.sequential ? '<span class="badge">SEQ</span>' : ''}
+            </div>
+            ${t.error ? `<div style="color:#fca5a5;font-size:11px;margin-top:4px;">${esc(t.error)}</div>` : ''}
+            <div class="progress-track"><div class="progress-fill" style="width:${t.progress}%"></div></div>
+            <div class="torrent-meta">
+              <span><strong>${t.progress.toFixed(1)}%</strong> (${fmtBytes(t.total_wanted_done)} / ${fmtBytes(t.total_wanted)})</span>
+              <span class="down-color">↓ ${fmtSpeed(t.download_rate)}</span>
+              <span class="up-color">↑ ${fmtSpeed(t.upload_rate)}</span>
+              <span>ETA: ${fmtEta(t.eta_seconds)}</span>
+              <span>Peers: ${t.num_peers} · Seeds: ${t.num_seeds}</span>
+            </div>
+            <div class="torrent-actions">
+              ${t.paused
+                ? `<button class="btn btn-sm btn-primary" onclick="AndroidBridge.resumeTorrent('${t.info_hash}')">▶ Resume</button>`
+                : `<button class="btn btn-sm" onclick="AndroidBridge.pauseTorrent('${t.info_hash}')">⏸ Pause</button>`
+              }
+              <button class="btn btn-sm" onclick="AndroidBridge.boostTrackers('${t.info_hash}')">⚡ Boost</button>
+              <button class="btn btn-sm" onclick="AndroidBridge.setSequential('${t.info_hash}', ${!t.sequential})">${t.sequential ? 'Seq ✓' : 'Seq'}</button>
+              <button class="btn btn-sm" onclick="inspectTorrent('${t.info_hash}')">Inspect</button>
+              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', false)">✕</button>
+              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', true)">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addMagnet() {
+      const uri = document.getElementById('magnetInput').value.trim();
+      if (!uri) return window.onNativeToast('Paste a magnet link or .torrent URL');
+      AndroidBridge.addMagnet(uri, '', document.getElementById('addSequential').checked);
+      document.getElementById('magnetInput').value = '';
+    }
+    function pickTorrent() {
+      AndroidBridge.pickTorrentFile('', document.getElementById('addSequential').checked);
+    }
+    function removeTorrent(ih, del) {
+      if (del && !confirm('Delete downloaded files from storage too?')) return;
+      if (selectedHash === ih) closeInspector();
+      AndroidBridge.removeTorrent(ih, del);
+    }
+    function setProfile(profile) {
+      AndroidBridge.updateSettings(JSON.stringify({ profile }));
+      window.onNativeToast('Switched to ' + profile.toUpperCase() + ' profile');
+    }
+    function stopService() {
+      if (!confirm('Stop TurboTorrent background service and save resume state?')) return;
+      document.getElementById('svcBadge').textContent = '● Stopping...';
+      document.getElementById('svcBadge').style.color = 'var(--red)';
+      AndroidBridge.stopService();
+    }
+
+    function inspectTorrent(ih) {
+      selectedHash = ih;
+      document.getElementById('inspector').style.display = 'block';
+      refreshInspector();
+    }
+    function closeInspector() {
+      selectedHash = null;
+      inspectorData = null;
+      document.getElementById('inspector').style.display = 'none';
+    }
+    function setInspectorTab(tab) {
+      inspectorTab = tab;
+      document.querySelectorAll('.inspector .tabs .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderInspector();
+    }
+    function refreshInspector() {
+      if (!selectedHash) return;
+      try {
+        inspectorData = JSON.parse(AndroidBridge.getDetails(selectedHash));
+        renderInspector();
+      } catch (e) {}
+    }
+    function renderInspector() {
+      if (!inspectorData || !inspectorData.summary) return;
+      document.getElementById('inspectorTitle').textContent = inspectorData.summary.name;
+      const body = document.getElementById('inspectorBody');
+      if (inspectorTab === 'files') {
+        const files = inspectorData.files || [];
+        if (!files.length) { body.innerHTML = '<div class="empty">Waiting for metadata...</div>'; return; }
+        body.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>File</th><th>Size</th><th>Done</th><th>Prio</th></tr></thead>
+          <tbody>${files.map(f => `<tr>
+            <td>${esc(f.path)}</td><td>${fmtBytes(f.size)}</td><td>${f.progress.toFixed(1)}%</td>
+            <td><select onchange="AndroidBridge.setFilePriority('${inspectorData.summary.info_hash}', ${f.index}, Number(this.value))">
+              <option value="0" ${f.priority===0?'selected':''}>Skip</option>
+              <option value="1" ${f.priority===1?'selected':''}>Normal</option>
+              <option value="4" ${f.priority===4?'selected':''}>High</option>
+              <option value="7" ${f.priority===7?'selected':''}>Top</option>
+            </select></td></tr>`).join('')}</tbody></table></div>`;
+      } else if (inspectorTab === 'peers') {
+        const peers = inspectorData.peers || [];
+        if (!peers.length) { body.innerHTML = '<div class="empty">No active peers connected.</div>'; return; }
+        body.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>Peer</th><th>Client</th><th>↓</th><th>↑</th><th>%</th></tr></thead>
+          <tbody>${peers.map(p => `<tr>
+            <td>${esc(p.address)} (${p.connection})</td><td>${esc(p.client)}</td>
+            <td class="down-color">${fmtSpeed(p.down_rate)}</td><td class="up-color">${fmtSpeed(p.up_rate)}</td>
+            <td>${p.progress}%</td></tr>`).join('')}</tbody></table></div>`;
+      } else if (inspectorTab === 'trackers') {
+        const trs = inspectorData.trackers || [];
+        body.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>Tier</th><th>Tracker</th><th>Status</th></tr></thead>
+          <tbody>${trs.map(tr => `<tr><td>${tr.tier}</td><td>${esc(tr.url)}</td><td>${esc(tr.status)}</td></tr>`).join('')}</tbody></table></div>`;
+      } else {
+        const bins = inspectorData.piece_bins || [];
+        if (!bins.length) { body.innerHTML = '<div class="empty">Waiting for metadata...</div>'; return; }
+        body.innerHTML = `<div class="piece-grid">${bins.map(v => {
+          const bg = v >= 1 ? '#10b981' : (v > 0 ? `rgba(34,211,238,${0.25 + v*0.75})` : '#172236');
+          return `<div class="piece-cell" style="background:${bg}"></div>`;
+        }).join('')}</div>`;
+      }
+    }
+
+    function openSettings() {
+      const s = snapshot.settings || {};
+      document.getElementById('cfgDownloadDir').value = s.download_dir || '';
+      document.getElementById('cfgProfile').value = s.profile || 'turbo';
+      document.getElementById('cfgEncryption').value = s.encryption || 'enabled';
+      document.getElementById('cfgDlLimit').value = s.download_limit_kbps ?? 0;
+      document.getElementById('cfgUlLimit').value = s.upload_limit_kbps ?? 0;
+      document.getElementById('cfgPort').value = s.listen_port ?? 6881;
+      document.getElementById('cfgDht').checked = !!s.enable_dht;
+      document.getElementById('cfgLsd').checked = !!s.enable_lsd;
+      document.getElementById('cfgUpnp').checked = !!s.enable_upnp;
+      document.getElementById('cfgBoost').checked = !!s.auto_boost_trackers;
+      document.getElementById('cfgSeed').checked = !!s.seed_after_complete;
+      document.getElementById('storageBanner').style.display = s.has_public_storage ? 'none' : 'block';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+    function saveSettingsForm() {
+      AndroidBridge.updateSettings(JSON.stringify({
+        download_dir: document.getElementById('cfgDownloadDir').value.trim(),
+        profile: document.getElementById('cfgProfile').value,
+        encryption: document.getElementById('cfgEncryption').value,
+        download_limit_kbps: Number(document.getElementById('cfgDlLimit').value || 0),
+        upload_limit_kbps: Number(document.getElementById('cfgUlLimit').value || 0),
+        listen_port: Number(document.getElementById('cfgPort').value || 6881),
+        enable_dht: document.getElementById('cfgDht').checked,
+        enable_lsd: document.getElementById('cfgLsd').checked,
+        enable_upnp: document.getElementById('cfgUpnp').checked,
+        auto_boost_trackers: document.getElementById('cfgBoost').checked,
+        seed_after_complete: document.getElementById('cfgSeed').checked,
+      }));
+      closeSettings();
+    }
+
+    function dismissCrash() {
+      document.getElementById('crashBanner').style.display = 'none';
+      try { AndroidBridge.clearLastCrash(); } catch (e) {}
+    }
+
+    try {
+      const crash = AndroidBridge.getLastCrash();
+      if (crash && crash.trim()) {
+        document.getElementById('crashText').textContent = crash;
+        document.getElementById('crashBanner').style.display = 'block';
+      }
+      const init = JSON.parse(AndroidBridge.getSnapshot());
+      if (init && init.global) { snapshot = init; renderAll(); }
+    } catch (e) {}
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[project]
+name = "turbotorrent"
+version = "1.0.0"
+description = "High-speed BitTorrent client powered by Rasterbar libtorrent"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+

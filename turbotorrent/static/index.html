@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TurboTorrent — High-Speed BitTorrent Client</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #121a2b;
+      --panel-2: #172236;
+      --border: #25344f;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #22d3ee;
+      --accent-2: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #13213c 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #06101f;
+      font-size: 18px;
+      box-shadow: 0 6px 20px rgba(34, 211, 238, 0.25);
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .pill-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+    }
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      border: none;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.15); border-color: var(--red); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .down-color { color: var(--accent); }
+    .up-color { color: var(--purple); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .chart-wrap {
+      height: 82px;
+      width: 100%;
+    }
+    .add-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"], input[type="number"], select {
+      background: #0c1322;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .grow { flex: 1 1 320px; }
+
+    .dropzone {
+      margin-top: 10px;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      transition: 0.15s;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--text);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .torrent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .torrent-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: 0.15s;
+    }
+    .torrent-item.selected { border-color: var(--accent); }
+    .torrent-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .torrent-title {
+      font-weight: 600;
+      font-size: 15px;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-left: 6px;
+      text-transform: uppercase;
+    }
+    .badge.downloading { color: var(--accent); border-color: rgba(34, 211, 238, 0.4); }
+    .badge.seeding { color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
+    .badge.paused { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .badge.error { color: var(--red); border-color: rgba(239, 68, 68, 0.5); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #0b111e;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.3s ease;
+    }
+    .torrent-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .torrent-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .inspector {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(37, 52, 79, 0.6);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .piece-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8px, 1fr));
+      gap: 3px;
+    }
+    .piece-cell {
+      height: 14px;
+      border-radius: 2px;
+      background: #172236;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 17, 0.75);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .form-full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 6px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 100;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">⚡</div>
+        <div>
+          <h1>TurboTorrent</h1>
+          <div class="subtitle">Native C++ libtorrent 2.1 Engine · Zero Artificial Throttling</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="pill-group" id="profilePills" title="Engine Speed Profile">
+          <button class="pill-btn" data-profile="turbo" onclick="setProfile('turbo')">⚡ Turbo</button>
+          <button class="pill-btn" data-profile="balanced" onclick="setProfile('balanced')">Balanced</button>
+          <button class="pill-btn" data-profile="eco" onclick="setProfile('eco')">Eco</button>
+        </div>
+        <button class="btn" onclick="openSettings()">⚙ Settings</button>
+        <button class="btn btn-danger" id="stopServiceBtn" onclick="stopService()">⏻ Stop Service</button>
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Download Speed</div>
+        <div class="stat-value down-color" id="statDown">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Upload Speed</div>
+        <div class="stat-value up-color" id="statUp">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Torrents</div>
+        <div class="stat-value" id="statActive">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">DHT Nodes</div>
+        <div class="stat-value" id="statDht">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Listen Port</div>
+        <div class="stat-value" id="statPort">6881</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label" style="display:flex;justify-content:space-between;">
+        <span>Live Throughput (Last 60s)</span>
+        <span id="wsBadge" style="color:var(--green);">● Connected</span>
+      </div>
+      <svg id="speedChart" class="chart-wrap" viewBox="0 0 600 82" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card">
+      <div class="add-row">
+        <input type="text" id="magnetInput" class="grow" placeholder="Paste Magnet link (magnet:?xt=...) or .torrent URL..." />
+        <input type="text" id="customSavePath" style="width:220px" placeholder="Save folder (optional)" />
+        <label class="checkbox-row" style="margin:0;">
+          <input type="checkbox" id="addSequential" /> Sequential
+        </label>
+        <button class="btn btn-primary" onclick="addMagnet()">+ Add Torrent</button>
+      </div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        Drop a <strong>.torrent</strong> file here, or click to browse
+        <input type="file" id="fileInput" accept=".torrent" style="display:none" onchange="uploadTorrentFile(this.files[0])" />
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="pill-group" id="filterPills">
+        <button class="pill-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+        <button class="pill-btn" data-filter="downloading" onclick="setFilter('downloading')">Downloading</button>
+        <button class="pill-btn" data-filter="seeding" onclick="setFilter('seeding')">Seeding</button>
+        <button class="pill-btn" data-filter="paused" onclick="setFilter('paused')">Paused</button>
+      </div>
+      <input type="text" id="searchInput" placeholder="Filter torrents..." oninput="renderTorrents()" style="width:240px" />
+    </div>
+
+    <div class="torrent-list" id="torrentList"></div>
+
+    <div class="inspector" id="inspector" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong id="inspectorTitle">Torrent Details</strong>
+        <button class="btn btn-sm" onclick="closeInspector()">✕ Close</button>
+      </div>
+      <div class="tabs">
+        <button class="pill-btn active" data-tab="files" onclick="setInspectorTab('files')">Files</button>
+        <button class="pill-btn" data-tab="peers" onclick="setInspectorTab('peers')">Peers</button>
+        <button class="pill-btn" data-tab="trackers" onclick="setInspectorTab('trackers')">Trackers</button>
+        <button class="pill-btn" data-tab="pieces" onclick="setInspectorTab('pieces')">Piece Map</button>
+      </div>
+      <div id="inspectorBody"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;font-size:18px;">Engine Settings</h2>
+        <button class="btn btn-sm" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-full">
+          <label>Default Download Folder</label>
+          <input type="text" id="cfgDownloadDir" style="width:100%" />
+        </div>
+        <div>
+          <label>Speed Profile</label>
+          <select id="cfgProfile" style="width:100%">
+            <option value="turbo">Turbo (Max Connections & Queue)</option>
+            <option value="balanced">Balanced</option>
+            <option value="eco">Eco (Low Resource)</option>
+          </select>
+        </div>
+        <div>
+          <label>Encryption Policy</label>
+          <select id="cfgEncryption" style="width:100%">
+            <option value="enabled">Enabled (Prefer Encrypted)</option>
+            <option value="forced">Forced (Bypass Basic Throttling)</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </div>
+        <div>
+          <label>Download Limit (KB/s, 0 = Unlimited)</label>
+          <input type="number" id="cfgDlLimit" min="0" style="width:100%" />
+        </div>
+        <div>
+          <label>Upload Limit (KB/s, 0 = Unlimited)</label>
+          <input type="number" id="cfgUlLimit" min="0" style="width:100%" />
+        </div>
+        <div>
+          <label>Listen Port</label>
+          <input type="number" id="cfgPort" min="1024" max="65535" style="width:100%" />
+        </div>
+        <div class="form-full">
+          <label class="checkbox-row"><input type="checkbox" id="cfgDht" /> Enable DHT (Distributed Hash Table)</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgLsd" /> Enable LSD (Local Service Discovery)</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgUpnp" /> Enable UPnP / NAT-PMP Port Forwarding</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgBoost" /> Auto-boost Public Torrents with Open Trackers</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgSeed" /> Continue Seeding After Download Completes</label>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button class="btn" onclick="closeSettings()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSettingsForm()">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let snapshot = { global: { speed_history: [] }, torrents: [], settings: {} };
+    let currentFilter = 'all';
+    let selectedHash = null;
+    let inspectorTab = 'files';
+    let inspectorData = null;
+    let serviceStopped = false;
+    let activeWs = null;
+
+    function fmtBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + units[i];
+    }
+    function fmtSpeed(bps) { return fmtBytes(bps) + '/s'; }
+    function fmtEta(sec) {
+      if (sec === null || sec === undefined) return '∞';
+      if (sec < 60) return sec + 's';
+      const m = Math.floor(sec / 60), s = sec % 60;
+      if (m < 60) return `${m}m ${s}s`;
+      const h = Math.floor(m / 60);
+      return `${h}h ${m % 60}m`;
+    }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Request failed');
+      return data;
+    }
+
+    function connectWs() {
+      if (serviceStopped) return;
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws/status`);
+      activeWs = ws;
+      const badge = document.getElementById('wsBadge');
+      ws.onopen = () => { badge.textContent = '● Live'; badge.style.color = 'var(--green)'; };
+      ws.onmessage = (ev) => {
+        snapshot = JSON.parse(ev.data);
+        renderAll();
+      };
+      ws.onclose = () => {
+        if (serviceStopped) {
+          badge.textContent = '● Service Stopped';
+          badge.style.color = 'var(--red)';
+          return;
+        }
+        badge.textContent = '● Reconnecting...';
+        badge.style.color = 'var(--amber)';
+        setTimeout(connectWs, 1500);
+      };
+    }
+
+    async function stopService() {
+      if (!confirm('Stop the TurboTorrent app service? Active torrents will save resume data and exit cleanly.')) return;
+      try {
+        serviceStopped = true;
+        const btn = document.getElementById('stopServiceBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Stopping...'; }
+        await api('/api/system/shutdown', { method: 'POST' });
+        if (activeWs) activeWs.close();
+        const badge = document.getElementById('wsBadge');
+        badge.textContent = '● Service Stopped';
+        badge.style.color = 'var(--red)';
+        if (btn) btn.textContent = '⏻ Stopped';
+        showToast('TurboTorrent service stopped cleanly. You can close this tab.');
+      } catch (e) {
+        serviceStopped = false;
+        const btn = document.getElementById('stopServiceBtn');
+        if (btn) { btn.disabled = false; btn.textContent = '⏻ Stop Service'; }
+        showToast('Error stopping service: ' + e.message);
+      }
+    }
+
+    function renderAll() {
+      const g = snapshot.global || {};
+      document.getElementById('statDown').textContent = fmtSpeed(g.download_rate || 0);
+      document.getElementById('statUp').textContent = fmtSpeed(g.upload_rate || 0);
+      document.getElementById('statActive').textContent = `${g.active_torrents || 0} / ${g.total_torrents || 0}`;
+      document.getElementById('statDht').textContent = g.dht_nodes ?? 0;
+      document.getElementById('statPort').textContent = g.listen_port ?? 6881;
+
+      document.querySelectorAll('#profilePills .pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.profile === g.profile);
+      });
+
+      renderChart(g.speed_history || []);
+      renderTorrents();
+      if (selectedHash) fetchInspector();
+    }
+
+    function renderChart(history) {
+      const svg = document.getElementById('speedChart');
+      if (!history.length) { svg.innerHTML = ''; return; }
+      const w = 600, h = 82, pad = 4;
+      const maxVal = Math.max(1024, ...history.map(p => Math.max(p.down, p.up)));
+      const pts = (key) => history.map((p, i) => {
+        const x = history.length === 1 ? w : (i / (history.length - 1)) * w;
+        const y = h - pad - ((p[key] / maxVal) * (h - pad * 2));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `
+        <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="${pts('down')}" />
+        <polyline fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="4 3" points="${pts('up')}" />
+      `;
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('#filterPills .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderTorrents();
+    }
+
+    function renderTorrents() {
+      const list = document.getElementById('torrentList');
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const items = (snapshot.torrents || []).filter(t => {
+        if (currentFilter === 'downloading' && !['downloading','fetching_metadata','checking','queued','allocating'].includes(t.state)) return false;
+        if (currentFilter === 'seeding' && !['seeding','finished'].includes(t.state)) return false;
+        if (currentFilter === 'paused' && !t.paused) return false;
+        if (q && !t.name.toLowerCase().includes(q) && !t.info_hash.includes(q)) return false;
+        return true;
+      });
+
+      if (!items.length) {
+        list.innerHTML = `<div class="card empty">No torrents here yet. Paste a magnet link or drop a <code>.torrent</code> file above to start downloading at full speed.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(t => {
+        const badgeCls = t.error ? 'error' : (t.paused ? 'paused' : (t.state === 'seeding' || t.state === 'finished' ? 'seeding' : 'downloading'));
+        return `
+          <div class="torrent-item ${selectedHash === t.info_hash ? 'selected' : ''}">
+            <div class="torrent-top">
+              <div>
+                <div class="torrent-title">
+                  ${esc(t.name)}
+                  <span class="badge ${badgeCls}">${esc(t.error ? 'error' : t.state)}</span>
+                  ${t.sequential ? '<span class="badge">SEQ</span>' : ''}
+                </div>
+                ${t.error ? `<div style="color:#fca5a5;font-size:12px;margin-top:4px;">${esc(t.error)}</div>` : ''}
+              </div>
+              <div class="torrent-actions">
+                ${t.paused
+                  ? `<button class="btn btn-sm btn-primary" onclick="torrentAction('${t.info_hash}','resume')">▶ Resume</button>`
+                  : `<button class="btn btn-sm" onclick="torrentAction('${t.info_hash}','pause')">⏸ Pause</button>`
+                }
+                <button class="btn btn-sm" onclick="boostTrackers('${t.info_hash}')" title="Add open public trackers & reannounce">⚡ Boost</button>
+                <button class="btn btn-sm" onclick="toggleSeq('${t.info_hash}', ${!t.sequential})">${t.sequential ? 'Seq ✓' : 'Seq'}</button>
+                <button class="btn btn-sm" onclick="inspectTorrent('${t.info_hash}')">Inspect</button>
+                <button class="btn btn-sm" onclick="openFolder('${t.info_hash}')" title="Open download folder">📁</button>
+                <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', false)" title="Remove from list">✕</button>
+                <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', true)" title="Remove and delete files">🗑</button>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${t.progress}%"></div>
+            </div>
+            <div class="torrent-meta">
+              <span><strong>${t.progress.toFixed(1)}%</strong> (${fmtBytes(t.total_wanted_done)} / ${fmtBytes(t.total_wanted)})</span>
+              <span class="down-color">↓ ${fmtSpeed(t.download_rate)}</span>
+              <span class="up-color">↑ ${fmtSpeed(t.upload_rate)}</span>
+              <span>ETA: ${fmtEta(t.eta_seconds)}</span>
+              <span>Peers: ${t.num_peers} (${t.list_peers}) · Seeds: ${t.num_seeds} (${t.list_seeds})</span>
+              <span>Ratio: ${t.ratio}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function addMagnet() {
+      const uri = document.getElementById('magnetInput').value.trim();
+      if (!uri) return showToast('Paste a magnet link or .torrent URL first');
+      const savePath = document.getElementById('customSavePath').value.trim() || null;
+      const sequential = document.getElementById('addSequential').checked;
+      try {
+        await api('/api/torrents/magnet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uri, save_path: savePath, sequential })
+        });
+        document.getElementById('magnetInput').value = '';
+        showToast('Torrent added!');
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function uploadTorrentFile(file) {
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      const savePath = document.getElementById('customSavePath').value.trim();
+      if (savePath) fd.append('save_path', savePath);
+      fd.append('sequential', document.getElementById('addSequential').checked);
+      try {
+        await api('/api/torrents/upload', { method: 'POST', body: fd });
+        document.getElementById('fileInput').value = '';
+        showToast(`Added ${file.name}`);
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function torrentAction(ih, action) {
+      try {
+        await api(`/api/torrents/${ih}/${action}`, { method: 'POST' });
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function toggleSeq(ih, enabled) {
+      try {
+        await api(`/api/torrents/${ih}/sequential`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled })
+        });
+        showToast(enabled ? 'Sequential download enabled' : 'Rarest-first download enabled');
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function boostTrackers(ih) {
+      try {
+        const res = await api(`/api/torrents/${ih}/boost-trackers`, { method: 'POST' });
+        if (res.skipped) showToast(res.reason);
+        else showToast(`Tracker boost applied (+${res.added} trackers announced)`);
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function openFolder(ih) {
+      try { await api(`/api/torrents/${ih}/open-folder`, { method: 'POST' }); }
+      catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function removeTorrent(ih, deleteFiles) {
+      if (deleteFiles && !confirm('Delete downloaded files from disk as well?')) return;
+      try {
+        await api(`/api/torrents/${ih}?delete_files=${deleteFiles}`, { method: 'DELETE' });
+        if (selectedHash === ih) closeInspector();
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function setProfile(profile) {
+      try {
+        await api('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile })
+        });
+        showToast(`Switched to ${profile.toUpperCase()} profile`);
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    function inspectTorrent(ih) {
+      selectedHash = ih;
+      document.getElementById('inspector').style.display = 'block';
+      fetchInspector();
+    }
+    function closeInspector() {
+      selectedHash = null;
+      inspectorData = null;
+      document.getElementById('inspector').style.display = 'none';
+    }
+    function setInspectorTab(tab) {
+      inspectorTab = tab;
+      document.querySelectorAll('.inspector .tabs .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderInspector();
+    }
+    async function fetchInspector() {
+      if (!selectedHash) return;
+      try {
+        inspectorData = await api(`/api/torrents/${selectedHash}/details`);
+        renderInspector();
+      } catch (e) {}
+    }
+    function renderInspector() {
+      if (!inspectorData) return;
+      document.getElementById('inspectorTitle').textContent = inspectorData.summary.name;
+      const body = document.getElementById('inspectorBody');
+      if (inspectorTab === 'files') {
+        if (!inspectorData.files.length) {
+          body.innerHTML = '<div class="empty">Waiting for torrent metadata...</div>';
+          return;
+        }
+        body.innerHTML = `
+          <table>
+            <thead><tr><th>File</th><th>Size</th><th>Progress</th><th>Priority</th></tr></thead>
+            <tbody>
+              ${inspectorData.files.map(f => `
+                <tr>
+                  <td>${esc(f.path)}</td>
+                  <td>${fmtBytes(f.size)}</td>
+                  <td>${f.progress.toFixed(1)}%</td>
+                  <td>
+                    <select onchange="setFilePrio('${inspectorData.summary.info_hash}', ${f.index}, this.value)">
+                      <option value="0" ${f.priority===0?'selected':''}>Skip</option>
+                      <option value="1" ${f.priority===1?'selected':''}>Normal</option>
+                      <option value="4" ${f.priority===4?'selected':''}>High</option>
+                      <option value="7" ${f.priority===7?'selected':''}>Top</option>
+                    </select>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (inspectorTab === 'peers') {
+        if (!inspectorData.peers.length) {
+          body.innerHTML = '<div class="empty">No active peers connected right now.</div>';
+          return;
+        }
+        body.innerHTML = `
+          <table>
+            <thead><tr><th>IP:Port</th><th>Client</th><th>Proto</th><th>↓ Speed</th><th>↑ Speed</th><th>Progress</th></tr></thead>
+            <tbody>
+              ${inspectorData.peers.map(p => `
+                <tr>
+                  <td>${esc(p.address)} ${p.seed ? '🌱' : ''}</td>
+                  <td>${esc(p.client)}</td>
+                  <td>${p.connection}${p.encrypted ? ' 🔒' : ''}</td>
+                  <td class="down-color">${fmtSpeed(p.down_rate)}</td>
+                  <td class="up-color">${fmtSpeed(p.up_rate)}</td>
+                  <td>${p.progress}%</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (inspectorTab === 'trackers') {
+        body.innerHTML = `
+          <div style="margin-bottom:8px;display:flex;justify-content:flex-end;">
+            <button class="btn btn-sm" onclick="boostTrackers('${inspectorData.summary.info_hash}')">⚡ Add Public Trackers & Reannounce</button>
+          </div>
+          <table>
+            <thead><tr><th>Tier</th><th>Tracker URL</th><th>Status</th><th>Message</th></tr></thead>
+            <tbody>
+              ${inspectorData.trackers.map(tr => `
+                <tr>
+                  <td>${tr.tier}</td>
+                  <td>${esc(tr.url)}</td>
+                  <td>${esc(tr.status)}</td>
+                  <td>${esc(tr.message)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (inspectorTab === 'pieces') {
+        const bins = inspectorData.piece_bins || [];
+        if (!bins.length) {
+          body.innerHTML = '<div class="empty">Waiting for metadata...</div>';
+          return;
+        }
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+            Total pieces: ${inspectorData.summary.piece_count} · Piece size: ${fmtBytes(inspectorData.piece_length)}
+          </div>
+          <div class="piece-grid">
+            ${bins.map(v => {
+              const bg = v >= 1 ? '#10b981' : (v > 0 ? `rgba(34,211,238,${0.25 + v*0.75})` : '#172236');
+              return `<div class="piece-cell" style="background:${bg}" title="${Math.round(v*100)}%"></div>`;
+            }).join('')}
+          </div>`;
+      }
+    }
+
+    async function setFilePrio(ih, idx, prio) {
+      try {
+        await api(`/api/torrents/${ih}/files/priority`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ priorities: { [idx]: Number(prio) } })
+        });
+        showToast('File priority updated');
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    function openSettings() {
+      const s = snapshot.settings || {};
+      document.getElementById('cfgDownloadDir').value = s.download_dir || '';
+      document.getElementById('cfgProfile').value = s.profile || 'turbo';
+      document.getElementById('cfgEncryption').value = s.encryption || 'enabled';
+      document.getElementById('cfgDlLimit').value = s.download_limit_kbps ?? 0;
+      document.getElementById('cfgUlLimit').value = s.upload_limit_kbps ?? 0;
+      document.getElementById('cfgPort').value = s.listen_port ?? 6881;
+      document.getElementById('cfgDht').checked = !!s.enable_dht;
+      document.getElementById('cfgLsd').checked = !!s.enable_lsd;
+      document.getElementById('cfgUpnp').checked = !!s.enable_upnp;
+      document.getElementById('cfgBoost').checked = !!s.auto_boost_trackers;
+      document.getElementById('cfgSeed').checked = !!s.seed_after_complete;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+    async function saveSettingsForm() {
+      try {
+        await api('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            download_dir: document.getElementById('cfgDownloadDir').value.trim(),
+            profile: document.getElementById('cfgProfile').value,
+            encryption: document.getElementById('cfgEncryption').value,
+            download_limit_kbps: Number(document.getElementById('cfgDlLimit').value || 0),
+            upload_limit_kbps: Number(document.getElementById('cfgUlLimit').value || 0),
+            listen_port: Number(document.getElementById('cfgPort').value || 6881),
+            enable_dht: document.getElementById('cfgDht').checked,
+            enable_lsd: document.getElementById('cfgLsd').checked,
+            enable_upnp: document.getElementById('cfgUpnp').checked,
+            auto_boost_trackers: document.getElementById('cfgBoost').checked,
+            seed_after_complete: document.getElementById('cfgSeed').checked,
+          })
+        });
+        closeSettings();
+        showToast('Settings saved and applied!');
+        refreshNow();
+      } catch (e) { showToast('Error: ' + e.message); }
+    }
+
+    async function refreshNow() {
+      try {
+        snapshot = await api('/api/status');
+        renderAll();
+      } catch (e) {}
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) uploadTorrentFile(e.dataTransfer.files[0]);
+    });
+
+    document.getElementById('magnetInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addMagnet();
+    });
+
+    refreshNow();
+    connectWs();
+  </script>
+</body>
+</html>
+

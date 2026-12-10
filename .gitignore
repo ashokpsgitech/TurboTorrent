@@ -1,0 +1,21 @@
+# Python environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local runtime state & downloads
+data/
+
+# Android build outputs & local SDK path
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
