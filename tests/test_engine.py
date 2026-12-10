@@ -158,6 +158,10 @@ def test_local_swarm_transfer_and_integrity(tmp_path: Path) -> None:
         assert boost["skipped"] is False
         assert boost["added"] > 0
 
+        target, folder = engine.get_open_target_path(ih)
+        assert target == dl_root / "sample_release"
+        assert folder == dl_root
+
         engine.remove_torrent(ih, delete_files=True)
         assert engine.get_snapshot()["torrents"] == []
         assert not (dl_root / "sample_release").exists()
@@ -167,18 +171,22 @@ def test_local_swarm_transfer_and_integrity(tmp_path: Path) -> None:
         del seeder
 
 
-def test_api_endpoints(tmp_path: Path) -> None:
+def test_api_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     seed_root = tmp_path / "seed"
     t_bytes = _make_torrent_bytes(seed_root, "api_pkg", {"data.bin": b"abc" * 5000})
 
     engine = TorrentEngine(data_dir=tmp_path / "data")
     engine.update_settings({"enable_dht": False, "enable_lsd": False, "enable_upnp": False})
+    opened_cmds: list[object] = []
+    monkeypatch.setattr("turbotorrent.api.subprocess.Popen", lambda cmd, *a, **kw: opened_cmds.append(cmd))
+    monkeypatch.setattr("turbotorrent.api.os.startfile", lambda p: opened_cmds.append(p), raising=False)
     app = create_app(engine=engine)
     try:
         with TestClient(app) as client:
             r = client.get("/")
             assert r.status_code == 200
             assert "TurboTorrent" in r.text
+            assert "askConfirm(" in r.text
 
             r = client.get("/api/status")
             assert r.status_code == 200
@@ -191,6 +199,10 @@ def test_api_endpoints(tmp_path: Path) -> None:
             )
             assert r.status_code == 200
             ih = r.json()["info_hash"]
+
+            r = client.post(f"/api/torrents/{ih}/open-folder")
+            assert r.status_code == 200
+            assert r.json()["ok"] is True
 
             r = client.get(f"/api/torrents/{ih}/details")
             assert r.status_code == 200

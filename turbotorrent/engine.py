@@ -614,6 +614,34 @@ class TorrentEngine:
             added = self._append_public_trackers(h)
             return {"added": added, "skipped": False}
 
+    def get_open_target_path(self, info_hash: str) -> tuple[Path, Path]:
+        """Return (best_target_path, save_folder) for Explorer selection."""
+        with self._lock:
+            h = self._find_handle(info_hash)
+            if h is None:
+                raise KeyError(f"Torrent not found: {info_hash}")
+            ih = _info_hash_str(h)
+            st = h.status()
+            save_path_str = st.save_path or self._meta_store.get(ih, {}).get("save_path", "") or self.settings.download_dir
+            base = Path(save_path_str)
+            ti = h.torrent_file()
+            if ti is not None:
+                fs = ti.layout() if hasattr(ti, "layout") else ti.files()
+                real_paths: list[Path] = []
+                for idx in range(fs.num_files()):
+                    if fs.file_flags(idx) & lt.file_storage.flag_pad_file:
+                        continue
+                    real_paths.append(base / fs.file_path(idx))
+                if len(real_paths) == 1 and real_paths[0].exists():
+                    return real_paths[0], base
+                if ti.name():
+                    named = base / ti.name()
+                    if named.exists():
+                        return named, base
+                if real_paths and real_paths[0].exists():
+                    return real_paths[0], base
+            return base, base
+
     def remove_torrent(self, info_hash: str, delete_files: bool = False) -> None:
         with self._lock:
             h = self._find_handle(info_hash)
@@ -626,6 +654,11 @@ class TorrentEngine:
             save_path_str = ""
             if delete_files:
                 try:
+                    h.unset_flags(lt.torrent_flags.auto_managed)
+                    h.pause()
+                except Exception:
+                    pass
+                try:
                     st = h.status()
                     save_path_str = st.save_path or self._meta_store.get(ih, {}).get("save_path", "")
                     ti = h.torrent_file()
@@ -636,6 +669,9 @@ class TorrentEngine:
                             files_to_delete.append(base / fs.file_path(idx))
                         if fs.num_files() > 1 and ti.name():
                             torrent_subdir = base / ti.name()
+                        files_to_delete.append(base / f".{ih}.parts")
+                    elif save_path_str:
+                        base = Path(save_path_str)
                         files_to_delete.append(base / f".{ih}.parts")
                 except Exception:
                     pass
@@ -652,15 +688,18 @@ class TorrentEngine:
                         pass
             if delete_files and (files_to_delete or torrent_subdir is not None):
                 base_dir = Path(save_path_str) if save_path_str else None
-                time.sleep(0.15)
-                for fp in files_to_delete:
-                    try:
-                        if fp.exists() and fp.is_file():
+                for _ in range(8):
+                    remaining = [fp for fp in files_to_delete if fp.exists() and fp.is_file()]
+                    if not remaining:
+                        break
+                    for fp in remaining:
+                        try:
                             fp.unlink()
-                    except Exception:
-                        pass
+                        except Exception:
+                            pass
+                    time.sleep(0.15)
                 if torrent_subdir is not None and torrent_subdir.exists() and torrent_subdir.is_dir():
-                    for root, dirs, files in os.walk(torrent_subdir, topdown=False):
+                    for root, dirs, _files in os.walk(torrent_subdir, topdown=False):
                         for d in dirs:
                             dp = Path(root) / d
                             try:

@@ -288,6 +288,17 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="max-width:380px;">
+      <h2 id="confirmTitle" style="margin:0 0 8px 0;font-size:15px;">Confirm</h2>
+      <p id="confirmMessage" style="margin:0;font-size:12px;color:var(--muted);line-height:1.45;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="btn" onclick="resolveConfirm(false)">Cancel</button>
+        <button class="btn btn-danger" id="confirmOkBtn" onclick="resolveConfirm(true)">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -401,8 +412,9 @@
               <button class="btn btn-sm" onclick="AndroidBridge.boostTrackers('${t.info_hash}')">⚡ Boost</button>
               <button class="btn btn-sm" onclick="AndroidBridge.setSequential('${t.info_hash}', ${!t.sequential})">${t.sequential ? 'Seq ✓' : 'Seq'}</button>
               <button class="btn btn-sm" onclick="inspectTorrent('${t.info_hash}')">Inspect</button>
-              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', false)">✕</button>
-              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', true)">🗑</button>
+              <button class="btn btn-sm" onclick="AndroidBridge.openLocation('${t.info_hash}')" title="Open file location">📁</button>
+              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', false)" title="Remove from list">✕</button>
+              <button class="btn btn-sm btn-danger" onclick="removeTorrent('${t.info_hash}', true)" title="Delete from device">🗑</button>
             </div>
           </div>`;
       }).join('');
@@ -417,8 +429,32 @@
     function pickTorrent() {
       AndroidBridge.pickTorrentFile('', document.getElementById('addSequential').checked);
     }
-    function removeTorrent(ih, del) {
-      if (del && !confirm('Delete downloaded files from storage too?')) return;
+    let _confirmResolver = null;
+    function askConfirm(title, message, okLabel) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel || 'Confirm';
+      document.getElementById('confirmModal').classList.add('open');
+      return new Promise(resolve => { _confirmResolver = resolve; });
+    }
+    function resolveConfirm(val) {
+      document.getElementById('confirmModal').classList.remove('open');
+      if (_confirmResolver) {
+        const fn = _confirmResolver;
+        _confirmResolver = null;
+        fn(val);
+      }
+    }
+
+    async function removeTorrent(ih, del) {
+      if (del) {
+        const ok = await askConfirm(
+          'Delete Downloaded Files?',
+          'This will remove the torrent and permanently delete its downloaded files from your device.',
+          'Delete Files'
+        );
+        if (!ok) return;
+      }
       if (selectedHash === ih) closeInspector();
       AndroidBridge.removeTorrent(ih, del);
     }
@@ -426,8 +462,13 @@
       AndroidBridge.updateSettings(JSON.stringify({ profile }));
       window.onNativeToast('Switched to ' + profile.toUpperCase() + ' profile');
     }
-    function stopService() {
-      if (!confirm('Stop TurboTorrent background service and save resume state?')) return;
+    async function stopService() {
+      const ok = await askConfirm(
+        'Stop TurboTorrent Service?',
+        'Active torrents will save resume state and the background service will stop.',
+        'Stop Service'
+      );
+      if (!ok) return;
       document.getElementById('svcBadge').textContent = '● Stopping...';
       document.getElementById('svcBadge').style.color = 'var(--red)';
       AndroidBridge.stopService();

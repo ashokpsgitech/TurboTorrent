@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,7 +21,11 @@
       --purple: #a78bfa;
       --radius: 12px;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -28,11 +33,13 @@
       color: var(--text);
       min-height: 100vh;
     }
+
     .container {
       max-width: 1280px;
       margin: 0 auto;
       padding: 20px;
     }
+
     header {
       display: flex;
       flex-wrap: wrap;
@@ -41,11 +48,13 @@
       gap: 16px;
       margin-bottom: 18px;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
     }
+
     .logo {
       width: 40px;
       height: 40px;
@@ -58,21 +67,25 @@
       font-size: 18px;
       box-shadow: 0 6px 20px rgba(34, 211, 238, 0.25);
     }
+
     h1 {
       margin: 0;
       font-size: 20px;
       letter-spacing: -0.02em;
     }
+
     .subtitle {
       font-size: 12px;
       color: var(--muted);
     }
+
     .header-actions {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
+
     .pill-group {
       display: inline-flex;
       background: var(--panel);
@@ -80,6 +93,7 @@
       border-radius: 999px;
       padding: 3px;
     }
+
     .pill-btn {
       background: transparent;
       border: none;
@@ -91,10 +105,12 @@
       font-weight: 600;
       transition: 0.15s;
     }
+
     .pill-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #06101f;
     }
+
     .btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -109,16 +125,35 @@
       align-items: center;
       gap: 6px;
     }
-    .btn:hover { border-color: var(--accent); }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
     .btn-primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #06101f;
       border: none;
     }
-    .btn-primary:hover { filter: brightness(1.08); }
-    .btn-danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.15); border-color: var(--red); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--red);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
 
     .stats-grid {
       display: grid;
@@ -126,12 +161,14 @@
       gap: 12px;
       margin-bottom: 16px;
     }
+
     .stat-card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 14px;
     }
+
     .stat-label {
       font-size: 11px;
       text-transform: uppercase;
@@ -139,13 +176,20 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
+
     .stat-value {
       font-size: 20px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    .down-color { color: var(--accent); }
-    .up-color { color: var(--purple); }
+
+    .down-color {
+      color: var(--accent);
+    }
+
+    .up-color {
+      color: var(--purple);
+    }
 
     .card {
       background: var(--panel);
@@ -154,17 +198,22 @@
       padding: 16px;
       margin-bottom: 16px;
     }
+
     .chart-wrap {
       height: 82px;
       width: 100%;
     }
+
     .add-row {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
     }
-    input[type="text"], input[type="number"], select {
+
+    input[type="text"],
+    input[type="number"],
+    select {
       background: #0c1322;
       border: 1px solid var(--border);
       color: var(--text);
@@ -173,8 +222,15 @@
       font-size: 13px;
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--accent); }
-    .grow { flex: 1 1 320px; }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .grow {
+      flex: 1 1 320px;
+    }
 
     .dropzone {
       margin-top: 10px;
@@ -187,6 +243,7 @@
       transition: 0.15s;
       cursor: pointer;
     }
+
     .dropzone.dragover {
       border-color: var(--accent);
       background: rgba(34, 211, 238, 0.08);
@@ -201,11 +258,13 @@
       gap: 10px;
       margin-bottom: 12px;
     }
+
     .torrent-list {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+
     .torrent-item {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -213,7 +272,11 @@
       padding: 14px 16px;
       transition: 0.15s;
     }
-    .torrent-item.selected { border-color: var(--accent); }
+
+    .torrent-item.selected {
+      border-color: var(--accent);
+    }
+
     .torrent-top {
       display: flex;
       justify-content: space-between;
@@ -222,11 +285,13 @@
       flex-wrap: wrap;
       margin-bottom: 8px;
     }
+
     .torrent-title {
       font-weight: 600;
       font-size: 15px;
       word-break: break-word;
     }
+
     .badge {
       display: inline-block;
       padding: 2px 8px;
@@ -239,10 +304,26 @@
       margin-left: 6px;
       text-transform: uppercase;
     }
-    .badge.downloading { color: var(--accent); border-color: rgba(34, 211, 238, 0.4); }
-    .badge.seeding { color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
-    .badge.paused { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
-    .badge.error { color: var(--red); border-color: rgba(239, 68, 68, 0.5); }
+
+    .badge.downloading {
+      color: var(--accent);
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+
+    .badge.seeding {
+      color: var(--green);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .badge.paused {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .badge.error {
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
 
     .progress-track {
       width: 100%;
@@ -252,11 +333,13 @@
       overflow: hidden;
       margin: 8px 0;
     }
+
     .progress-fill {
       height: 100%;
       background: linear-gradient(90deg, var(--accent), var(--green));
       transition: width 0.3s ease;
     }
+
     .torrent-meta {
       display: flex;
       flex-wrap: wrap;
@@ -265,6 +348,7 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
+
     .torrent-actions {
       display: flex;
       gap: 6px;
@@ -278,6 +362,7 @@
       border-radius: var(--radius);
       padding: 16px;
     }
+
     .tabs {
       display: flex;
       gap: 8px;
@@ -286,22 +371,31 @@
       margin-bottom: 12px;
       flex-wrap: wrap;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 12px;
     }
-    th, td {
+
+    th,
+    td {
       text-align: left;
       padding: 8px 6px;
       border-bottom: 1px solid rgba(37, 52, 79, 0.6);
     }
-    th { color: var(--muted); font-weight: 600; }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
     .piece-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(8px, 1fr));
       gap: 3px;
     }
+
     .piece-cell {
       height: 14px;
       border-radius: 2px;
@@ -317,7 +411,11 @@
       z-index: 50;
       padding: 16px;
     }
-    .modal-backdrop.open { display: grid; }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
     .modal {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -328,19 +426,25 @@
       max-height: 90vh;
       overflow-y: auto;
     }
+
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       margin-top: 12px;
     }
-    .form-full { grid-column: 1 / -1; }
+
+    .form-full {
+      grid-column: 1 / -1;
+    }
+
     label {
       display: block;
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 4px;
     }
+
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -349,6 +453,7 @@
       color: var(--text);
       margin-top: 6px;
     }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -361,8 +466,9 @@
       font-size: 13px;
       display: none;
       z-index: 100;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
     }
+
     .empty {
       text-align: center;
       padding: 36px 16px;
@@ -371,6 +477,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <header>
@@ -425,7 +532,8 @@
 
     <div class="card">
       <div class="add-row">
-        <input type="text" id="magnetInput" class="grow" placeholder="Paste Magnet link (magnet:?xt=...) or .torrent URL..." />
+        <input type="text" id="magnetInput" class="grow"
+          placeholder="Paste Magnet link (magnet:?xt=...) or .torrent URL..." />
         <input type="text" id="customSavePath" style="width:220px" placeholder="Save folder (optional)" />
         <label class="checkbox-row" style="margin:0;">
           <input type="checkbox" id="addSequential" /> Sequential
@@ -434,7 +542,8 @@
       </div>
       <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
         Drop a <strong>.torrent</strong> file here, or click to browse
-        <input type="file" id="fileInput" accept=".torrent" style="display:none" onchange="uploadTorrentFile(this.files[0])" />
+        <input type="file" id="fileInput" accept=".torrent" style="display:none"
+          onchange="uploadTorrentFile(this.files[0])" />
       </div>
     </div>
 
@@ -445,7 +554,8 @@
         <button class="pill-btn" data-filter="seeding" onclick="setFilter('seeding')">Seeding</button>
         <button class="pill-btn" data-filter="paused" onclick="setFilter('paused')">Paused</button>
       </div>
-      <input type="text" id="searchInput" placeholder="Filter torrents..." oninput="renderTorrents()" style="width:240px" />
+      <input type="text" id="searchInput" placeholder="Filter torrents..." oninput="renderTorrents()"
+        style="width:240px" />
     </div>
 
     <div class="torrent-list" id="torrentList"></div>
@@ -508,14 +618,29 @@
         <div class="form-full">
           <label class="checkbox-row"><input type="checkbox" id="cfgDht" /> Enable DHT (Distributed Hash Table)</label>
           <label class="checkbox-row"><input type="checkbox" id="cfgLsd" /> Enable LSD (Local Service Discovery)</label>
-          <label class="checkbox-row"><input type="checkbox" id="cfgUpnp" /> Enable UPnP / NAT-PMP Port Forwarding</label>
-          <label class="checkbox-row"><input type="checkbox" id="cfgBoost" /> Auto-boost Public Torrents with Open Trackers</label>
-          <label class="checkbox-row"><input type="checkbox" id="cfgSeed" /> Continue Seeding After Download Completes</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgUpnp" /> Enable UPnP / NAT-PMP Port
+            Forwarding</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgBoost" /> Auto-boost Public Torrents with Open
+            Trackers</label>
+          <label class="checkbox-row"><input type="checkbox" id="cfgSeed" /> Continue Seeding After Download
+            Completes</label>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
         <button class="btn" onclick="closeSettings()">Cancel</button>
         <button class="btn btn-primary" onclick="saveSettingsForm()">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (avoids WebView/browser confirm quirks) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="max-width:420px;">
+      <h2 id="confirmTitle" style="margin:0 0 8px 0;font-size:16px;">Confirm Action</h2>
+      <p id="confirmMessage" style="margin:0;font-size:13px;color:var(--muted);line-height:1.45;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+        <button class="btn" onclick="resolveConfirm(false)">Cancel</button>
+        <button class="btn btn-danger" id="confirmOkBtn" onclick="resolveConfirm(true)">Confirm</button>
       </div>
     </div>
   </div>
@@ -547,7 +672,7 @@
       return `${h}h ${m % 60}m`;
     }
     function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -587,8 +712,30 @@
       };
     }
 
+    let _confirmResolver = null;
+    function askConfirm(title, message, okLabel = 'Confirm') {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel;
+      document.getElementById('confirmModal').classList.add('open');
+      return new Promise(resolve => { _confirmResolver = resolve; });
+    }
+    function resolveConfirm(val) {
+      document.getElementById('confirmModal').classList.remove('open');
+      if (_confirmResolver) {
+        const fn = _confirmResolver;
+        _confirmResolver = null;
+        fn(val);
+      }
+    }
+
     async function stopService() {
-      if (!confirm('Stop the TurboTorrent app service? Active torrents will save resume data and exit cleanly.')) return;
+      const ok = await askConfirm(
+        'Stop TurboTorrent Service?',
+        'Active torrents will save resume data and exit cleanly.',
+        'Stop Service'
+      );
+      if (!ok) return;
       try {
         serviceStopped = true;
         const btn = document.getElementById('stopServiceBtn');
@@ -651,8 +798,8 @@
       const list = document.getElementById('torrentList');
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const items = (snapshot.torrents || []).filter(t => {
-        if (currentFilter === 'downloading' && !['downloading','fetching_metadata','checking','queued','allocating'].includes(t.state)) return false;
-        if (currentFilter === 'seeding' && !['seeding','finished'].includes(t.state)) return false;
+        if (currentFilter === 'downloading' && !['downloading', 'fetching_metadata', 'checking', 'queued', 'allocating'].includes(t.state)) return false;
+        if (currentFilter === 'seeding' && !['seeding', 'finished'].includes(t.state)) return false;
         if (currentFilter === 'paused' && !t.paused) return false;
         if (q && !t.name.toLowerCase().includes(q) && !t.info_hash.includes(q)) return false;
         return true;
@@ -678,9 +825,9 @@
               </div>
               <div class="torrent-actions">
                 ${t.paused
-                  ? `<button class="btn btn-sm btn-primary" onclick="torrentAction('${t.info_hash}','resume')">▶ Resume</button>`
-                  : `<button class="btn btn-sm" onclick="torrentAction('${t.info_hash}','pause')">⏸ Pause</button>`
-                }
+            ? `<button class="btn btn-sm btn-primary" onclick="torrentAction('${t.info_hash}','resume')">▶ Resume</button>`
+            : `<button class="btn btn-sm" onclick="torrentAction('${t.info_hash}','pause')">⏸ Pause</button>`
+          }
                 <button class="btn btn-sm" onclick="boostTrackers('${t.info_hash}')" title="Add open public trackers & reannounce">⚡ Boost</button>
                 <button class="btn btn-sm" onclick="toggleSeq('${t.info_hash}', ${!t.sequential})">${t.sequential ? 'Seq ✓' : 'Seq'}</button>
                 <button class="btn btn-sm" onclick="inspectTorrent('${t.info_hash}')">Inspect</button>
@@ -765,15 +912,26 @@
     }
 
     async function openFolder(ih) {
-      try { await api(`/api/torrents/${ih}/open-folder`, { method: 'POST' }); }
+      try {
+        const res = await api(`/api/torrents/${ih}/open-folder`, { method: 'POST' });
+        if (res && res.path) showToast(`Opened: ${res.path}`);
+      }
       catch (e) { showToast('Error: ' + e.message); }
     }
 
     async function removeTorrent(ih, deleteFiles) {
-      if (deleteFiles && !confirm('Delete downloaded files from disk as well?')) return;
+      if (deleteFiles) {
+        const ok = await askConfirm(
+          'Delete Downloaded Files?',
+          'This will remove the torrent from the list and permanently delete its downloaded files from your device.',
+          'Delete Files'
+        );
+        if (!ok) return;
+      }
       try {
         await api(`/api/torrents/${ih}?delete_files=${deleteFiles}`, { method: 'DELETE' });
         if (selectedHash === ih) closeInspector();
+        showToast(deleteFiles ? 'Torrent and downloaded files deleted' : 'Torrent removed from list');
         refreshNow();
       } catch (e) { showToast('Error: ' + e.message); }
     }
@@ -810,7 +968,7 @@
       try {
         inspectorData = await api(`/api/torrents/${selectedHash}/details`);
         renderInspector();
-      } catch (e) {}
+      } catch (e) { }
     }
     function renderInspector() {
       if (!inspectorData) return;
@@ -832,10 +990,10 @@
                   <td>${f.progress.toFixed(1)}%</td>
                   <td>
                     <select onchange="setFilePrio('${inspectorData.summary.info_hash}', ${f.index}, this.value)">
-                      <option value="0" ${f.priority===0?'selected':''}>Skip</option>
-                      <option value="1" ${f.priority===1?'selected':''}>Normal</option>
-                      <option value="4" ${f.priority===4?'selected':''}>High</option>
-                      <option value="7" ${f.priority===7?'selected':''}>Top</option>
+                      <option value="0" ${f.priority === 0 ? 'selected' : ''}>Skip</option>
+                      <option value="1" ${f.priority === 1 ? 'selected' : ''}>Normal</option>
+                      <option value="4" ${f.priority === 4 ? 'selected' : ''}>High</option>
+                      <option value="7" ${f.priority === 7 ? 'selected' : ''}>Top</option>
                     </select>
                   </td>
                 </tr>
@@ -893,9 +1051,9 @@
           </div>
           <div class="piece-grid">
             ${bins.map(v => {
-              const bg = v >= 1 ? '#10b981' : (v > 0 ? `rgba(34,211,238,${0.25 + v*0.75})` : '#172236');
-              return `<div class="piece-cell" style="background:${bg}" title="${Math.round(v*100)}%"></div>`;
-            }).join('')}
+          const bg = v >= 1 ? '#10b981' : (v > 0 ? `rgba(34,211,238,${0.25 + v * 0.75})` : '#172236');
+          return `<div class="piece-cell" style="background:${bg}" title="${Math.round(v * 100)}%"></div>`;
+        }).join('')}
           </div>`;
       }
     }
@@ -956,7 +1114,7 @@
       try {
         snapshot = await api('/api/status');
         renderAll();
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const dz = document.getElementById('dropzone');
@@ -976,5 +1134,5 @@
     connectWs();
   </script>
 </body>
-</html>
 
+</html>

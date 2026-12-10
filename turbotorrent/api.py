@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import signal
+import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Callable
@@ -184,11 +185,13 @@ def create_app(
     @app.post("/api/torrents/{info_hash}/open-folder")
     async def open_folder(info_hash: str) -> dict[str, Any]:
         try:
-            details = get_engine().get_torrent_details(info_hash)
-            folder = Path(details["summary"]["save_path"])
-            if folder.exists() and os.name == "nt":
-                os.startfile(str(folder))
-            return {"ok": True, "path": str(folder)}
+            target, folder = get_engine().get_open_target_path(info_hash)
+            if os.name == "nt":
+                if target.exists() and target.resolve() != folder.resolve():
+                    subprocess.Popen(["explorer", "/select,", str(target.resolve())])
+                elif folder.exists():
+                    os.startfile(str(folder.resolve()))
+            return {"ok": True, "path": str(target if target.exists() else folder)}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

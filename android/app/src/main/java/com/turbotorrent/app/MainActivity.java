@@ -3,6 +3,7 @@ package com.turbotorrent.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -16,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.IBinder;
+import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -386,6 +388,44 @@ public class MainActivity extends AppCompatActivity {
                     evalJs("window.onNativeToast(" + JSONObject.quote(deleteFiles ? "Torrent and files deleted" : "Torrent removed from list") + ")");
                 });
             }
+        }
+
+        @JavascriptInterface
+        public void openLocation(String ih) {
+            if (torrentService == null) return;
+            ioPool.execute(() -> {
+                String[] info = torrentService.getEngine().getOpenLocationInfo(ih);
+                String targetPath = info[0];
+                String savePath = info[1];
+                java.io.File targetFile = new java.io.File(targetPath);
+                java.io.File folderToOpen = targetFile.isDirectory() ? targetFile : new java.io.File(savePath);
+
+                runOnUiThread(() -> {
+                    try {
+                        String extRoot = Environment.getExternalStorageDirectory().getAbsolutePath();
+                        String folderAbs = folderToOpen.getAbsolutePath();
+                        if (folderAbs.startsWith(extRoot)) {
+                            String rel = folderAbs.substring(extRoot.length()).replaceFirst("^/+", "");
+                            String docId = rel.isEmpty() ? "primary:" : "primary:" + rel;
+                            Uri docUri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", docId);
+                            Intent intent = new Intent(Intent.ACTION_VIEW);
+                            intent.setDataAndType(docUri, "vnd.android.document/directory");
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(intent);
+                            return;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        Intent dlIntent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+                        dlIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(dlIntent);
+                        evalJs("window.onNativeToast(" + JSONObject.quote("Location: " + folderToOpen.getAbsolutePath()) + ")");
+                    } catch (Throwable e) {
+                        evalJs("window.onNativeToast(" + JSONObject.quote("Saved in: " + folderToOpen.getAbsolutePath()) + ")");
+                    }
+                });
+            });
         }
 
         @JavascriptInterface

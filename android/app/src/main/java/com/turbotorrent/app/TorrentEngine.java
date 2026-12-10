@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.MediaScannerConnection;
 import android.os.Build;
 import android.os.Environment;
 
@@ -580,6 +581,52 @@ public class TorrentEngine {
         }
     }
 
+    public String[] getOpenLocationInfo(String ih) {
+        synchronized (lock) {
+            String key = ih == null ? "" : ih.toLowerCase(Locale.ROOT);
+            JSONObject meta = metaStore.get(key);
+            TorrentHandle h = findHandle(ih);
+            String savePath = meta != null ? meta.optString("save_path", "") : "";
+            if (savePath.isEmpty() && h != null) {
+                try {
+                    savePath = h.savePath();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (savePath.isEmpty()) savePath = getDownloadDir();
+
+            File base = new File(savePath);
+            if (h != null) {
+                try {
+                    TorrentInfo ti = h.torrentFile();
+                    if (ti != null) {
+                        FileStorage fs = ti.files();
+                        List<File> realFiles = new ArrayList<>();
+                        for (int i = 0; i < fs.numFiles(); i++) {
+                            if (fs.fileFlags(i).and_(FileStorage.FLAG_PAD_FILE).non_zero()) continue;
+                            realFiles.add(new File(base, fs.filePath(i)));
+                        }
+                        if (realFiles.size() == 1 && realFiles.get(0).exists()) {
+                            return new String[]{realFiles.get(0).getAbsolutePath(), base.getAbsolutePath()};
+                        }
+                        String name = ti.name();
+                        if (name != null && !name.isEmpty()) {
+                            File named = new File(base, name);
+                            if (named.exists()) {
+                                return new String[]{named.getAbsolutePath(), base.getAbsolutePath()};
+                            }
+                        }
+                        if (!realFiles.isEmpty() && realFiles.get(0).exists()) {
+                            return new String[]{realFiles.get(0).getAbsolutePath(), base.getAbsolutePath()};
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return new String[]{base.getAbsolutePath(), base.getAbsolutePath()};
+        }
+    }
+
     public void removeTorrent(String ih, boolean deleteFiles) {
         synchronized (lock) {
             TorrentHandle h = findHandle(ih);
@@ -590,6 +637,11 @@ public class TorrentEngine {
             File torrentSubdir = null;
 
             if (h != null && deleteFiles) {
+                try {
+                    h.unsetFlags(TorrentFlags.AUTO_MANAGED);
+                    h.pause();
+                } catch (Throwable ignored) {
+                }
                 try {
                     if (savePath.isEmpty()) savePath = h.savePath();
                     TorrentInfo ti = h.torrentFile();
@@ -602,9 +654,17 @@ public class TorrentEngine {
                         if (fs.numFiles() > 1 && name != null && !name.isEmpty()) {
                             torrentSubdir = new File(savePath, name);
                         }
+                    } else if (!savePath.isEmpty() && meta != null) {
+                        String name = meta.optString("name", "");
+                        if (!name.isEmpty() && !name.equals(key)) {
+                            File maybe = new File(savePath, name);
+                            if (maybe.isFile()) filesToDelete.add(maybe);
+                            else if (maybe.isDirectory()) torrentSubdir = maybe;
+                        }
                     }
-                    File partFile = new File(savePath, "." + key + ".parts");
-                    filesToDelete.add(partFile);
+                    if (!savePath.isEmpty()) {
+                        filesToDelete.add(new File(savePath, "." + key + ".parts"));
+                    }
                 } catch (Throwable ignored) {
                 }
             }
@@ -628,18 +688,32 @@ public class TorrentEngine {
                 final File cleanupDir = torrentSubdir;
                 final File baseDir = savePath.isEmpty() ? null : new File(savePath);
                 new Thread(() -> {
-                    try {
-                        Thread.sleep(350);
-                    } catch (InterruptedException ignored) {
-                    }
-                    for (File f : cleanupFiles) {
+                    for (int attempt = 0; attempt < 6; attempt++) {
                         try {
-                            if (f.exists()) f.delete();
-                        } catch (Throwable ignored) {
+                            Thread.sleep(250);
+                        } catch (InterruptedException ignored) {
                         }
+                        boolean anyLeft = false;
+                        for (File f : cleanupFiles) {
+                            try {
+                                if (f.exists()) {
+                                    if (!f.delete()) anyLeft = true;
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (!anyLeft) break;
                     }
                     if (cleanupDir != null && cleanupDir.exists() && cleanupDir.isDirectory()) {
                         deleteEmptyDirs(cleanupDir, baseDir);
+                    }
+                    try {
+                        List<String> paths = new ArrayList<>();
+                        for (File f : cleanupFiles) paths.add(f.getAbsolutePath());
+                        if (!paths.isEmpty()) {
+                            MediaScannerConnection.scanFile(context, paths.toArray(new String[0]), null, null);
+                        }
+                    } catch (Throwable ignored) {
                     }
                 }, "turbotorrent-delete-cleanup").start();
             }
