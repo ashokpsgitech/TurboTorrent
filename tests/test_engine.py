@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from turbotorrent.api import create_app
 from turbotorrent.config import AppSettings
-from turbotorrent.engine import TorrentEngine, build_libtorrent_settings
+from turbotorrent.engine import TorrentEngine, build_libtorrent_settings, strip_v2_from_magnet
 
 
 def _make_torrent_bytes(root_dir: Path, payload_name: str, files: dict[str, bytes], private: bool = False) -> bytes:
@@ -262,6 +262,64 @@ def test_shutdown_endpoint_triggers_callback(tmp_path: Path) -> None:
             assert res.status_code == 200
             assert res.json()["ok"] is True
             # Allow loop.call_later(0.15, ...) to fire when async loop ticks or wait briefly
+    finally:
+        eng.shutdown()
+
+
+def test_strip_v2_from_magnet() -> None:
+    hybrid = (
+        "magnet:?xt=urn:btih:1f3c57d47c3bb0133080fb046440b071bd0e00ec"
+        "&xt=urn:btmh:1220562bed68c1d407cea35af0cdfb0785512e9d10c3d3b21134534f2898f70d6c72"
+        "&dn=TestFile"
+    )
+    stripped = strip_v2_from_magnet(hybrid)
+    assert stripped == "magnet:?xt=urn:btih:1f3c57d47c3bb0133080fb046440b071bd0e00ec&dn=TestFile"
+
+    v1_only = "magnet:?xt=urn:btih:1f3c57d47c3bb0133080fb046440b071bd0e00ec&dn=TestFile"
+    assert strip_v2_from_magnet(v1_only) == v1_only
+
+    v2_only = "magnet:?xt=urn:btmh:1220562bed68c1d407cea35af0cdfb0785512e9d10c3d3b21134534f2898f70d6c72&dn=TestFile"
+    assert strip_v2_from_magnet(v2_only) == v2_only
+
+
+def test_hybrid_magnet_v1_fallback(tmp_path: Path) -> None:
+    eng = TorrentEngine(data_dir=tmp_path / "data")
+    eng.update_settings(
+        {
+            "enable_dht": False,
+            "enable_lsd": False,
+            "enable_upnp": False,
+            "auto_boost_trackers": False,
+        }
+    )
+    hybrid = (
+        "magnet:?xt=urn:btih:1f3c57d47c3bb0133080fb046440b071bd0e00ec"
+        "&xt=urn:btmh:1220562bed68c1d407cea35af0cdfb0785512e9d10c3d3b21134534f2898f70d6c72"
+        "&dn=HybridTest"
+    )
+    try:
+        ih = eng.add_magnet(hybrid, save_path=str(tmp_path / "dl"), sequential=True, paused=True)
+        assert ih != "1f3c57d47c3bb0133080fb046440b071bd0e00ec"
+
+        triggered = eng._maybe_trigger_v1_fallback(ih, "v1 and v2 hashes do not correspond to the same data")
+        assert triggered is True
+
+        deadline = time.monotonic() + 5.0
+        torrents = []
+        while time.monotonic() < deadline:
+            torrents = eng.get_snapshot()["torrents"]
+            if len(torrents) == 1 and torrents[0]["info_hash"] == "1f3c57d47c3bb0133080fb046440b071bd0e00ec":
+                break
+            time.sleep(0.1)
+
+        assert len(torrents) == 1
+        assert torrents[0]["info_hash"] == "1f3c57d47c3bb0133080fb046440b071bd0e00ec"
+        assert torrents[0]["sequential"] is True
+        assert torrents[0]["paused"] is True
+        assert torrents[0]["error"] == ""
+
+        # Calling again on the v1-only entry should not re-trigger
+        assert eng._maybe_trigger_v1_fallback("1f3c57d47c3bb0133080fb046440b071bd0e00ec", "v1 and v2") is False
     finally:
         eng.shutdown()
 

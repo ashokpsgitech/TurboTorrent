@@ -63,6 +63,17 @@ def _info_hash_str(obj: Any) -> str:
     return str(obj).lower()
 
 
+def strip_v2_from_magnet(magnet_uri: str) -> str:
+    """Return a v1-only magnet URI if the input is a hybrid magnet containing both btih and btmh."""
+    uri = magnet_uri.strip()
+    lower = uri.lower()
+    if not lower.startswith("magnet:?") or "xt=urn:btih:" not in lower or "xt=urn:btmh:" not in lower:
+        return uri
+    query = uri[8:]
+    kept = [part for part in query.split("&") if not part.lower().startswith("xt=urn:btmh:")]
+    return "magnet:?" + "&".join(kept)
+
+
 def build_libtorrent_settings(app_settings: AppSettings) -> dict[str, Any]:
     """Construct a libtorrent settings dictionary tailored for throughput."""
     pack: dict[str, Any] = dict(lt.default_settings())
@@ -368,7 +379,44 @@ class TorrentEngine:
                 h = alert.handle
                 if h.is_valid():
                     ih = _info_hash_str(h)
-                    self._errors[ih] = alert.error.message()
+                    msg = alert.error.message()
+                    if self._maybe_trigger_v1_fallback(ih, msg):
+                        continue
+                    self._errors[ih] = msg
+
+    def _maybe_trigger_v1_fallback(self, info_hash: str, error_msg: str) -> bool:
+        """Automatically fall back to v1-only when a hybrid magnet has mismatched v1/v2 metadata."""
+        low = (error_msg or "").lower()
+        if not any(tok in low for tok in ("v1 and v2", "same data", "mismatching")):
+            return False
+        with self._lock:
+            meta = self._meta_store.get(info_hash)
+            if not meta or meta.get("v1_fallback_attempted"):
+                return False
+            magnet_uri = meta.get("magnet_uri", "")
+            v1_uri = strip_v2_from_magnet(magnet_uri)
+            if not v1_uri or v1_uri == magnet_uri:
+                return False
+            meta["v1_fallback_attempted"] = True
+            self._save_meta(info_hash)
+            save_path = meta.get("save_path")
+            sequential = bool(meta.get("sequential", False))
+            paused = bool(meta.get("paused", False))
+
+        def _do_fallback() -> None:
+            try:
+                with self._lock:
+                    if self._find_handle(info_hash) is not None:
+                        self.remove_torrent(info_hash, delete_files=False)
+                    new_ih = self.add_magnet(v1_uri, save_path=save_path, sequential=sequential, paused=paused)
+                    if new_ih in self._meta_store:
+                        self._meta_store[new_ih]["v1_fallback_attempted"] = True
+                        self._save_meta(new_ih)
+            except Exception as exc:
+                self._errors[info_hash] = f"{error_msg} (v1 fallback failed: {exc})"
+
+        threading.Thread(target=_do_fallback, name="turbotorrent-v1-fallback", daemon=True).start()
+        return True
 
     def _on_metadata_received(self, handle: lt.torrent_handle, info_hash: str) -> None:
         try:

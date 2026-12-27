@@ -221,7 +221,11 @@ public class TorrentEngine {
                             TorrentErrorAlert te = (TorrentErrorAlert) alert;
                             TorrentHandle h = te.handle();
                             if (h != null && h.isValid()) {
-                                errorStore.put(infoHashStr(h), te.error().getMessage());
+                                String ih = infoHashStr(h);
+                                String msg = te.error().getMessage();
+                                if (!maybeTriggerV1Fallback(ih, msg)) {
+                                    errorStore.put(ih, msg);
+                                }
                             }
                         }
                     } catch (Throwable ignored) {
@@ -394,6 +398,73 @@ public class TorrentEngine {
             h.saveResumeData(TorrentHandle.SAVE_INFO_DICT);
         } catch (Exception ignored) {
         }
+    }
+
+    public static String stripV2FromMagnet(String magnetUri) {
+        if (magnetUri == null) return "";
+        String uri = magnetUri.trim();
+        String lower = uri.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:") || !lower.contains("xt=urn:btmh:")) {
+            return uri;
+        }
+        String query = uri.substring(8);
+        String[] parts = query.split("&");
+        StringBuilder sb = new StringBuilder("magnet:?");
+        boolean first = true;
+        for (String part : parts) {
+            if (part.toLowerCase(Locale.ROOT).startsWith("xt=urn:btmh:")) continue;
+            if (!first) sb.append('&');
+            sb.append(part);
+            first = false;
+        }
+        return sb.toString();
+    }
+
+    private boolean maybeTriggerV1Fallback(String ih, String errorMsg) {
+        String low = errorMsg == null ? "" : errorMsg.toLowerCase(Locale.ROOT);
+        if (!low.contains("v1 and v2") && !low.contains("same data") && !low.contains("mismatching")) {
+            return false;
+        }
+        final String v1Uri;
+        final String savePath;
+        final boolean sequential;
+        synchronized (lock) {
+            JSONObject meta = metaStore.get(ih);
+            if (meta == null || meta.optBoolean("v1_fallback_attempted", false)) {
+                return false;
+            }
+            String magnetUri = meta.optString("magnet_uri", "");
+            v1Uri = stripV2FromMagnet(magnetUri);
+            if (v1Uri.isEmpty() || v1Uri.equals(magnetUri)) {
+                return false;
+            }
+            try {
+                meta.put("v1_fallback_attempted", true);
+                saveMeta(ih, meta);
+            } catch (Exception ignored) {
+            }
+            savePath = meta.optString("save_path", getDownloadDir());
+            sequential = meta.optBoolean("sequential", false);
+        }
+
+        new Thread(() -> {
+            try {
+                synchronized (lock) {
+                    if (findHandle(ih) != null) {
+                        removeTorrent(ih, false);
+                    }
+                    String newIh = addMagnet(v1Uri, savePath, sequential);
+                    JSONObject newMeta = metaStore.get(newIh);
+                    if (newMeta != null) {
+                        newMeta.put("v1_fallback_attempted", true);
+                        saveMeta(newIh, newMeta);
+                    }
+                }
+            } catch (Throwable exc) {
+                errorStore.put(ih, errorMsg + " (v1 fallback failed: " + exc.getMessage() + ")");
+            }
+        }, "turbotorrent-v1-fallback").start();
+        return true;
     }
 
     public String addMagnetOrUrl(String uri, String customSavePath, boolean sequential) throws Exception {
